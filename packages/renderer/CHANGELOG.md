@@ -1,5 +1,11 @@
 # @guideshot/renderer
 
+## 0.1.5
+
+### Patch Changes
+
+- 3e851a1: Clean up after an interrupted capture. Ctrl+C could crash the run and leave a `.stage-*` folder with half-finished pictures in the output directory.
+
 ## 0.1.4
 
 ### Patch Changes

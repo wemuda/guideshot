@@ -1,5 +1,11 @@
 # @guideshot/playwright
 
+## 0.2.3
+
+### Patch Changes
+
+- 3e851a1: Clean up after an interrupted capture. Ctrl+C could crash the run and leave a `.stage-*` folder with half-finished pictures in the output directory.
+
 ## 0.2.2
 
 ### Patch Changes
