@@ -200,6 +200,41 @@ describe.runIf(browserAvailable)('playwrightDriver', () => {
   }, 20_000);
 
   it.each([
+    { name: 'leaves later', path: '/late' },
+    { name: 'has already gone', path: '/' },
+  ])(
+    'waits for a detached target that $name',
+    async ({ path }) => {
+      const run = await playwrightDriver({ timeoutMs: 1_000 }).open({
+        baseUrl,
+        targetAttribute: 'data-guide-target',
+      });
+      try {
+        const { scene } = await run.capture(
+          captureRequest({
+            page: { path },
+            prepare: [
+              { do: 'waitFor', target: 'late.loading', state: 'detached' },
+            ],
+            ready: [
+              {
+                expect: 'count',
+                target: 'list.item',
+                count: path === '/' ? 2 : 0,
+              },
+            ],
+            capture: { frame: { target: 'panel', padding: 0 } },
+          }),
+        );
+        expect(Object.keys(scene.targets)).not.toContain('late.loading');
+      } finally {
+        await run.close();
+      }
+    },
+    10_000,
+  );
+
+  it.each([
     {
       name: 'a moving target stops',
       path: '/settling',
@@ -258,6 +293,12 @@ describe.runIf(browserAvailable)('playwrightDriver', () => {
       path: '/unstable',
       job: { capture: { frame: { target: 'moving.target' } } },
       code: 'LAYOUT_UNSTABLE',
+    },
+    {
+      name: 'undetached',
+      path: '/',
+      job: { prepare: [{ do: 'waitFor', target: 'panel', state: 'detached' }] },
+      code: 'EXPECTATION_FAILED',
     },
     {
       name: 'external navigation',
@@ -353,7 +394,7 @@ function fixtureHtml(
   if (path === '/late') {
     return `
       <style>div{position:absolute;left:20px;top:20px;width:100px;height:60px}</style>
-      <div id="panel" data-guide-target="panel"></div>
+      <div id="panel" data-guide-target="panel"><i data-guide-target="late.loading">Loading</i></div>
       <script>
         setTimeout(() => {
           panel.style.top = '120px';

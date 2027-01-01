@@ -95,6 +95,23 @@ async function executeAction(
       return;
     }
     case 'waitFor': {
+      if (action.state === 'detached') {
+        const detached = await pollUntil(
+          async () => (await resolver.locator(action.target).count()) === 0,
+          timeoutMs,
+        );
+        if (!detached) {
+          throw new GuideShotError(
+            'EXPECTATION_FAILED',
+            `Target "${action.target}" did not detach.`,
+            {
+              ...context,
+              details: { target: action.target, state: action.state },
+            },
+          );
+        }
+        return;
+      }
       const locator = await resolver.unique(action.target);
       if (action.state === 'enabled') {
         const enabled = await pollUntil(() => locator.isEnabled(), timeoutMs);
