@@ -497,7 +497,7 @@ After recipe expectations pass, the capture engine applies its stability policy:
 - Fonts have loaded.
 - Images inside the capture region have decoded.
 - Required targets are fully visible.
-- Target geometry is stable across multiple samples.
+- Target geometry settles: consecutive samples agree before the driver timeout.
 - CSS animations and transitions are disabled for capture.
 - The caret is hidden.
 - No configured loading or busy state is visible.

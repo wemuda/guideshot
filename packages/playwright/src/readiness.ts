@@ -22,6 +22,7 @@ export interface StabilityOptions {
   readonly samples: number;
   readonly intervalMs: number;
   readonly tolerance: number;
+  readonly timeoutMs: number;
 }
 
 export async function prepareForCapture(
@@ -72,15 +73,21 @@ export async function sampleStableTargets(
   context: TargetErrorContext,
 ): Promise<Readonly<Record<string, MeasuredTarget>>> {
   const samples = Math.max(2, options.samples);
-  let previous = await resolver.measureAll(allowedMultiple);
-  for (let index = 1; index < samples; index += 1) {
+  const deadline = Date.now() + options.timeoutMs;
+  let settled = await resolver.measureAll(allowedMultiple);
+  let agreeing = 1;
+  while (agreeing < samples) {
     await delay(options.intervalMs);
     const current = await resolver.measureAll(allowedMultiple);
-    const unstable = firstDifference(previous, current, options.tolerance);
-    if (unstable !== undefined) {
+    const unstable = firstDifference(settled, current, options.tolerance);
+    if (unstable === undefined) {
+      agreeing += 1;
+      continue;
+    }
+    if (Date.now() >= deadline) {
       throw new GuideShotError(
         'LAYOUT_UNSTABLE',
-        `Target geometry did not stabilize for "${unstable}".`,
+        `Target geometry did not stabilize for "${unstable}" within ${options.timeoutMs}ms.`,
         {
           ...context,
           details: {
@@ -88,13 +95,15 @@ export async function sampleStableTargets(
             samples,
             intervalMs: options.intervalMs,
             tolerance: options.tolerance,
+            timeoutMs: options.timeoutMs,
           },
         },
       );
     }
-    previous = current;
+    settled = current;
+    agreeing = 1;
   }
-  return previous;
+  return settled;
 }
 
 export function requireVisibleTargets(
