@@ -1,5 +1,11 @@
 # @guideshot/playwright
 
+## 0.2.1
+
+### Patch Changes
+
+- 79c9a1e: Wait for target geometry to settle before capturing instead of failing with `LAYOUT_UNSTABLE` on the first movement. Pages that are still changing after `timeoutMs` keep failing.
+
 ## 0.2.0
 
 ### Minor Changes
