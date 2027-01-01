@@ -154,7 +154,7 @@ class ChromiumRun implements BrowserRun {
     let aborted = false;
     const abort = (): void => {
       aborted = true;
-      void context.close();
+      void context.close().catch(() => undefined);
     };
     this.#runOptions.signal?.addEventListener('abort', abort, { once: true });
 
@@ -756,6 +756,9 @@ function normalizeOptions(
   return {
     launchOptions: {
       headless: true,
+      // Playwright would exit the process before a cancelled run has cleaned up.
+      handleSIGINT: false,
+      handleSIGTERM: false,
       ...options.launchOptions,
     },
     timeoutMs: positiveInteger(

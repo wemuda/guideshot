@@ -4,7 +4,7 @@ import { createServer, type Server } from 'node:http';
 
 import type { CaptureRequest, ResolvedCaptureJob } from '@guideshot/core';
 import { chromium } from 'playwright';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import packageJson from '../package.json' with { type: 'json' };
 
 import { playwrightDriver } from '../src/index.js';
@@ -233,6 +233,47 @@ describe.runIf(browserAvailable)('playwrightDriver', () => {
     },
     10_000,
   );
+
+  it('leaves process signals to the caller', async () => {
+    const listeners = () =>
+      ['SIGINT', 'SIGTERM'].map((signal) => process.listenerCount(signal));
+    const before = listeners();
+    const run = await playwrightDriver().open({
+      baseUrl,
+      targetAttribute: 'data-guide-target',
+    });
+    try {
+      expect(listeners()).toEqual(before);
+    } finally {
+      await run.close();
+    }
+  }, 10_000);
+
+  it('reports a cancelled capture while the browser closes', async () => {
+    const controller = new AbortController();
+    const run = await playwrightDriver({ timeoutMs: 5_000 }).open({
+      baseUrl,
+      targetAttribute: 'data-guide-target',
+      signal: controller.signal,
+    });
+    const requests = documentRequests;
+    const cancelled = expect(
+      run.capture(
+        captureRequest({
+          prepare: [
+            { do: 'waitFor', target: 'never.there', state: 'attached' },
+          ],
+        }),
+      ),
+    ).rejects.toMatchObject({
+      code: 'CAPTURE_FAILED',
+      message: 'Capture was cancelled.',
+    });
+    await vi.waitFor(() => expect(documentRequests).toBeGreaterThan(requests));
+    const closed = run.close();
+    controller.abort();
+    await Promise.all([cancelled, closed]);
+  }, 10_000);
 
   it.each([
     {

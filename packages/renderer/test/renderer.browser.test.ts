@@ -82,4 +82,17 @@ browserDescribe('Chromium renderer', () => {
       await run.close();
     }
   });
+
+  it('leaves process signals to the caller', async () => {
+    const listeners = () =>
+      ['SIGINT', 'SIGTERM'].map((signal) => process.listenerCount(signal));
+    const before = listeners();
+    const { htmlRenderer } = await import('../src/renderer.js');
+    const run = await htmlRenderer().open();
+    try {
+      expect(listeners()).toEqual(before);
+    } finally {
+      await run.close();
+    }
+  });
 });
