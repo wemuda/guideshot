@@ -46,7 +46,13 @@ export function htmlRenderer(
     apiVersion: 1,
     async open() {
       const [browser, font] = await Promise.all([
-        chromium.launch({ headless: true, ...options.launchOptions }),
+        chromium.launch({
+          headless: true,
+          // Playwright would exit the process before a cancelled run has cleaned up.
+          handleSIGINT: false,
+          handleSIGTERM: false,
+          ...options.launchOptions,
+        }),
         loadBundledFont(),
       ]);
       return new HtmlRendererRun(browser, font);
