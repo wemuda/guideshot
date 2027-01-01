@@ -1,5 +1,11 @@
 # @guideshot/cli
 
+## 0.3.1
+
+### Patch Changes
+
+- 83c6361: Wait up to `server.timeoutMs` for a running server to answer instead of reporting it as unreachable after one second. A server that isn't running still fails immediately.
+
 ## 0.3.0
 
 ### Minor Changes

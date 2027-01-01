@@ -1,5 +1,11 @@
 # @guideshot/playwright
 
+## 0.2.2
+
+### Patch Changes
+
+- 5194cd2: Let `waitFor` with `state: 'detached'` pass when the target has already gone, so a recipe can wait for a loading state that may finish first.
+
 ## 0.2.1
 
 ### Patch Changes

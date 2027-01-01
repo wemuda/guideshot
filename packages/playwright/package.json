@@ -1,6 +1,6 @@
 {
   "name": "@guideshot/playwright",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Chromium capture driver for GuideShot.",
   "license": "MIT",
   "keywords": [
