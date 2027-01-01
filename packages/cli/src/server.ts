@@ -24,13 +24,14 @@ export async function ensureServer(input: {
     input.config.url,
     input.allowedOrigins ?? [],
   );
-  if (await probeServer(baseUrl, input.fetch, input.signal)) {
+  const timeoutMs = input.config.timeoutMs ?? 30_000;
+  if (await probeServer(baseUrl, input.fetch, timeoutMs, input.signal)) {
     return { baseUrl, owned: false, close: () => Promise.resolve() };
   }
   if (input.config.command === undefined) {
     throw new GuideShotError(
       'SERVER_NOT_READY',
-      `Server "${baseUrl.href}" is not reachable and no start command is configured.`,
+      `Server "${baseUrl.href}" is not running or did not answer within ${timeoutMs}ms, and no start command is configured.`,
     );
   }
 
@@ -54,7 +55,6 @@ export async function ensureServer(input: {
   );
 
   try {
-    const timeoutMs = input.config.timeoutMs ?? 30_000;
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
       throwIfAborted(input.signal);
@@ -65,7 +65,8 @@ export async function ensureServer(input: {
           { details: { exitCode: child.exitCode ?? -1 } },
         );
       }
-      if (await probeServer(baseUrl, input.fetch, input.signal)) {
+      const remainingMs = Math.max(1, deadline - Date.now());
+      if (await probeServer(baseUrl, input.fetch, remainingMs, input.signal)) {
         return {
           baseUrl,
           owned: true,
@@ -90,6 +91,7 @@ export async function ensureServer(input: {
 async function probeServer(
   url: URL,
   fetcher: typeof globalThis.fetch,
+  timeoutMs: number,
   signal?: AbortSignal,
 ): Promise<boolean> {
   throwIfAborted(signal);
@@ -99,7 +101,7 @@ async function probeServer(
     timeout = setTimeout(() => {
       controller.abort();
       reject(new Error('Server probe timed out.'));
-    }, 1_000);
+    }, timeoutMs);
   });
   const abort = () => controller.abort(signal?.reason);
   signal?.addEventListener('abort', abort, { once: true });

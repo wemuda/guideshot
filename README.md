@@ -211,7 +211,7 @@ pnpm exec guideshot verify
 - `validate` loads the config and validates recipes, adapter references, and output identities without opening Chromium.
 - `schema` writes the portable recipe and public-manifest schemas for editor and tooling integration.
 - `plan` prints the expanded jobs and deterministic cache keys without preparing scenarios.
-- `capture` starts or attaches to the configured server, runs the configured number of prepared browser states concurrently, composes assets, and publishes the manifest in deterministic order. Compatible recipes that share the same stateless preparation reuse one isolated page and each distinct frame is screenshotted once. `--concurrency` overrides the project setting for one run.
+- `capture` starts or attaches to the configured server, waits up to `server.timeoutMs` (30 seconds by default) for it to answer, runs the configured number of prepared browser states concurrently, composes assets, and publishes the manifest in deterministic order. Compatible recipes that share the same stateless preparation reuse one isolated page and each distinct frame is screenshotted once. `--concurrency` overrides the project setting for one run.
 - `compose` renders from valid cached scenes without reopening the application.
 - `verify` checks the public manifest and its referenced assets.
 
