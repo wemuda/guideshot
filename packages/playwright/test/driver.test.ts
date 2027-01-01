@@ -201,6 +201,41 @@ describe.runIf(browserAvailable)('playwrightDriver', () => {
 
   it.each([
     {
+      name: 'a moving target stops',
+      path: '/settling',
+      frame: { x: 200, y: 20, width: 100, height: 60 },
+    },
+    {
+      name: 'a late target appears',
+      path: '/late',
+      frame: { x: 20, y: 120, width: 100, height: 60 },
+    },
+  ])(
+    'waits until $name before capturing',
+    async ({ path, frame }) => {
+      const run = await playwrightDriver({
+        timeoutMs: 5_000,
+        stabilitySamples: 3,
+        stabilityIntervalMs: 100,
+      }).open({ baseUrl, targetAttribute: 'data-guide-target' });
+      try {
+        const { scene } = await run.capture(
+          captureRequest({
+            page: { path },
+            capture: { frame: { target: 'panel', padding: 0 } },
+          }),
+        );
+        expect(scene.frame).toEqual(frame);
+        expect(Object.keys(scene.targets)).toContain('late.target');
+      } finally {
+        await run.close();
+      }
+    },
+    10_000,
+  );
+
+  it.each([
+    {
       name: 'missing',
       path: '/',
       job: { prepare: [{ do: 'click', target: 'does.not.exist' }] },
@@ -299,6 +334,32 @@ function fixtureHtml(
       <style>#moving{position:absolute;left:20px;top:20px;width:100px;height:60px;background:#16f}</style>
       <div id="moving" data-guide-target="moving.target"></div>
       <script>setInterval(() => { moving.style.left = (parseFloat(moving.style.left || '20') + 3) + 'px' }, 17)</script>
+    `;
+  }
+  if (path === '/settling') {
+    return `
+      <style>div{position:absolute;left:20px;top:20px;width:100px;height:60px}</style>
+      <div id="panel" data-guide-target="panel"><i data-guide-target="late.target">Ready</i></div>
+      <script>
+        let left = 20;
+        const move = setInterval(() => {
+          left += 5;
+          panel.style.left = left + 'px';
+          if (left === 200) clearInterval(move);
+        }, 20);
+      </script>
+    `;
+  }
+  if (path === '/late') {
+    return `
+      <style>div{position:absolute;left:20px;top:20px;width:100px;height:60px}</style>
+      <div id="panel" data-guide-target="panel"></div>
+      <script>
+        setTimeout(() => {
+          panel.style.top = '120px';
+          panel.innerHTML = '<i data-guide-target="late.target">Ready</i>';
+        }, 150);
+      </script>
     `;
   }
   if (path === '/external') {

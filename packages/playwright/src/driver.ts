@@ -207,6 +207,7 @@ class ChromiumRun implements BrowserRun {
           samples: this.#options.stabilitySamples,
           intervalMs: this.#options.stabilityIntervalMs,
           tolerance: this.#options.stabilityTolerance,
+          timeoutMs: this.#options.timeoutMs,
         },
         errorContext,
       );
